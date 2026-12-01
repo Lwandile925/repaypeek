@@ -1,0 +1,457 @@
+
+.lai-page {
+  color: #f8fafc;
+  width: 100%;
+}
+
+.lai-heading,
+.lai-section-heading,
+.lai-cost-top,
+.lai-income-bottom,
+.lai-total-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.lai-heading {
+  margin-bottom: 28px;
+}
+
+.lai-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #22c55e;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  margin-bottom: 10px;
+}
+
+.lai-heading h1 {
+  font-size: clamp(25px, 4vw, 34px);
+  margin: 0 0 9px;
+  letter-spacing: -1px;
+}
+
+.lai-heading p,
+.lai-section-heading p {
+  color: #94a3b8;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.lai-reset {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid #334155;
+  background: #172235;
+  color: #cbd5e1;
+  border-radius: 9px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.lai-reset:hover {
+  border-color: #22c55e;
+  color: #22c55e;
+}
+
+.lai-results-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.lai-main-result,
+.lai-income-card,
+.lai-input-panel,
+.lai-breakdown-panel {
+  background: #111c2e;
+  border: 1px solid #26354b;
+  border-radius: 15px;
+  padding: 23px;
+}
+
+.lai-main-result {
+  background:
+    radial-gradient(circle at top right, rgba(34, 197, 94, 0.13), transparent 45%),
+    #111c2e;
+}
+
+.lai-result-label,
+.lai-small-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.lai-result-label svg,
+.lai-section-heading > svg {
+  color: #22c55e;
+}
+
+.lai-total {
+  color: #22c55e;
+  font-size: clamp(32px, 5vw, 44px);
+  font-weight: 850;
+  letter-spacing: -1.5px;
+  margin: 18px 0 8px;
+  overflow-wrap: anywhere;
+}
+
+.lai-main-result > p {
+  color: #94a3b8;
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.lai-result-divider {
+  height: 1px;
+  background: #29384c;
+  margin: 22px 0;
+}
+
+.lai-mini-results {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+
+.lai-mini-results div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.lai-mini-results span,
+.lai-income-bottom span {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.lai-mini-results strong {
+  color: #f8fafc;
+  font-size: 17px;
+}
+
+.lai-income-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.lai-income-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  color: #22c55e;
+  background: rgba(34, 197, 94, 0.12);
+  border-radius: 11px;
+  margin-bottom: 17px;
+}
+
+.lai-income-percentage {
+  font-size: 36px;
+  font-weight: 850;
+  margin: 10px 0 15px;
+}
+
+.lai-progress-track,
+.lai-cost-track {
+  height: 8px;
+  background: #26354b;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.lai-progress-fill,
+.lai-cost-fill {
+  height: 100%;
+  background: #22c55e;
+  border-radius: inherit;
+  transition: width 0.25s ease;
+}
+
+.lai-income-bottom {
+  margin-top: 17px;
+}
+
+.lai-income-bottom strong {
+  font-size: 13px;
+}
+
+.lai-positive {
+  color: #22c55e;
+}
+
+.lai-negative {
+  color: #f87171;
+}
+
+.lai-income-note {
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 17px 0 0;
+}
+
+.lai-content-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.lai-section-heading {
+  margin-bottom: 22px;
+}
+
+.lai-section-heading h2 {
+  font-size: 18px;
+  margin: 0 0 6px;
+}
+
+.lai-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 19px 15px;
+}
+
+.lai-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lai-field-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #dbe4ef;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.lai-field-label svg {
+  color: #22c55e;
+  flex-shrink: 0;
+}
+
+.lai-input-wrap {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  background: #0b1423;
+  border: 1px solid #334155;
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+.lai-input-wrap:focus-within {
+  border-color: #22c55e;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.1);
+}
+
+.lai-input-wrap input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 9px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #f8fafc;
+  font-size: 14px;
+}
+
+.lai-input-affix {
+  color: #94a3b8;
+  font-size: 12px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+.lai-field small {
+  color: #64748b;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.lai-share-button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 25px;
+  padding: 13px 16px;
+  background: #22c55e;
+  color: #07130b;
+  border: 0;
+  border-radius: 9px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.lai-share-button:hover {
+  background: #4ade80;
+  transform: translateY(-1px);
+}
+
+.lai-cost-list {
+  display: flex;
+  flex-direction: column;
+  gap: 19px;
+}
+
+.lai-cost-top {
+  margin-bottom: 9px;
+}
+
+.lai-cost-top span {
+  color: #cbd5e1;
+  font-size: 12px;
+}
+
+.lai-cost-top strong {
+  color: #f8fafc;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.lai-cost-track {
+  height: 6px;
+}
+
+.lai-fuel-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: #0b1423;
+  border: 1px solid #26354b;
+  padding: 14px;
+  border-radius: 10px;
+  margin-top: 24px;
+}
+
+.lai-fuel-info > svg {
+  color: #22c55e;
+  flex-shrink: 0;
+}
+
+.lai-fuel-info strong {
+  font-size: 12px;
+}
+
+.lai-fuel-info p {
+  color: #94a3b8;
+  font-size: 11px;
+  margin: 5px 0 0;
+}
+
+.lai-total-row {
+  padding-top: 18px;
+  margin-top: 18px;
+  border-top: 1px solid #29384c;
+}
+
+.lai-total-row span {
+  color: #cbd5e1;
+  font-size: 12px;
+}
+
+.lai-total-row strong {
+  color: #22c55e;
+  font-size: 17px;
+  text-align: right;
+}
+
+.lai-annual-row strong {
+  color: #f8fafc;
+}
+
+.lai-insight {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px;
+  margin-top: 20px;
+  background: rgba(34, 197, 94, 0.07);
+  border: 1px solid rgba(34, 197, 94, 0.2);
+  border-radius: 12px;
+}
+
+.lai-insight > svg {
+  color: #22c55e;
+  flex-shrink: 0;
+}
+
+.lai-insight strong {
+  font-size: 13px;
+}
+
+.lai-insight p {
+  color: #94a3b8;
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 6px 0 0;
+}
+
+.lai-disclaimer {
+  color: #64748b;
+  font-size: 10px;
+  line-height: 1.7;
+  margin: 17px 0 0;
+}
+
+@media (max-width: 900px) {
+  .lai-results-grid,
+  .lai-content-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .lai-heading {
+    align-items: flex-start;
+  }
+
+  .lai-reset {
+    padding: 9px;
+    font-size: 0;
+  }
+
+  .lai-reset svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .lai-main-result,
+  .lai-income-card,
+  .lai-input-panel,
+  .lai-breakdown-panel {
+    padding: 17px;
+  }
+
+  .lai-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .lai-mini-results {
+    grid-template-columns: 1fr 1fr;
+  }
+}

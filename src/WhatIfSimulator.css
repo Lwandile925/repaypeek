@@ -1,0 +1,508 @@
+
+.whatif-page {
+  width: 100%;
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.whatif-header,
+.whatif-comparison-heading,
+.whatif-presets,
+.whatif-cost-section {
+  background: #111c2e;
+  border: 1px solid #263449;
+  border-radius: 18px;
+  padding: 25px;
+}
+
+.whatif-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.whatif-header h1 {
+  margin: 8px 0;
+  font-size: clamp(2rem, 4vw, 2.7rem);
+  font-weight: 800;
+  letter-spacing: -1.5px;
+}
+
+.whatif-header p,
+.whatif-presets p,
+.whatif-comparison-heading p,
+.whatif-section-heading p {
+  margin: 0;
+  color: #94a3b8;
+  line-height: 1.6;
+  font-size: 0.94rem;
+}
+
+.whatif-eyebrow {
+  color: #22c55e;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.whatif-header-icon {
+  width: 65px;
+  height: 65px;
+  min-width: 65px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  color: #22c55e;
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.25);
+}
+
+.whatif-presets-heading h3,
+.whatif-card-heading h3,
+.whatif-comparison-heading h2,
+.whatif-section-heading h3 {
+  margin: 5px 0 7px;
+  color: #f8fafc;
+}
+
+.whatif-preset-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 19px;
+}
+
+.whatif-preset-buttons button,
+.whatif-reset,
+.whatif-share-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid #334155;
+  background: #172438;
+  color: #e2e8f0;
+  border-radius: 10px;
+  padding: 11px 14px;
+  font-weight: 650;
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.whatif-preset-buttons button:hover,
+.whatif-reset:hover {
+  border-color: #22c55e;
+  color: #22c55e;
+  transform: translateY(-2px);
+}
+
+.whatif-deal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.whatif-input-card {
+  background: #111c2e;
+  border: 1px solid #263449;
+  border-radius: 18px;
+  padding: 23px;
+  min-width: 0;
+}
+
+.whatif-input-card.scenario-card {
+  border-color: rgba(34, 197, 94, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(34, 197, 94, 0.06);
+}
+
+.whatif-card-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 22px;
+  color: #22c55e;
+}
+
+.whatif-card-heading h3 {
+  font-size: 1.2rem;
+  margin-top: 7px;
+}
+
+.whatif-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px 14px;
+}
+
+.whatif-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.whatif-field span {
+  color: #cbd5e1;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.whatif-field input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  background: #0b1422;
+  color: #f8fafc;
+  border: 1px solid #334155;
+  border-radius: 9px;
+  padding: 12px;
+  outline: none;
+  font-size: 0.94rem;
+  transition: border 0.2s ease;
+}
+
+.whatif-field input:focus {
+  border-color: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.1);
+}
+
+.whatif-field input::-webkit-inner-spin-button,
+.whatif-field input::-webkit-outer-spin-button {
+  opacity: 1;
+}
+
+.whatif-field.full-field {
+  grid-column: 1 / -1;
+}
+
+.whatif-comparison-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.whatif-comparison-heading h2 {
+  font-size: 1.45rem;
+}
+
+.whatif-reset {
+  white-space: nowrap;
+}
+
+.whatif-results-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.whatif-result-card {
+  background: #111c2e;
+  border: 1px solid #263449;
+  border-radius: 15px;
+  padding: 19px;
+  min-width: 0;
+}
+
+.whatif-result-card > span,
+.whatif-balloon-card > span {
+  display: block;
+  color: #94a3b8;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  margin-bottom: 11px;
+}
+
+.whatif-result-card strong {
+  display: block;
+  color: #f8fafc;
+  font-size: clamp(1.05rem, 2vw, 1.45rem);
+  overflow-wrap: anywhere;
+}
+
+.whatif-result-card small {
+  display: block;
+  margin-top: 10px;
+  font-size: 0.73rem;
+  line-height: 1.5;
+}
+
+.positive-change {
+  color: #22c55e !important;
+}
+
+.negative-change {
+  color: #fb7185 !important;
+}
+
+.neutral-change {
+  color: #94a3b8;
+}
+
+.whatif-verdict {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  padding: 23px;
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  border-radius: 16px;
+}
+
+.whatif-verdict-icon {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  color: #22c55e;
+  background: rgba(34, 197, 94, 0.13);
+}
+
+.whatif-verdict-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.whatif-verdict-content h3 {
+  margin: 5px 0;
+  font-size: 1.15rem;
+}
+
+.whatif-verdict-content p {
+  color: #a8b5c7;
+  margin: 0;
+  font-size: 0.87rem;
+  line-height: 1.6;
+}
+
+.whatif-verdict-amount {
+  text-align: right;
+  min-width: 150px;
+}
+
+.whatif-verdict-amount span {
+  display: block;
+  color: #94a3b8;
+  font-size: 0.76rem;
+  margin-bottom: 7px;
+}
+
+.whatif-verdict-amount strong {
+  font-size: 1.3rem;
+  overflow-wrap: anywhere;
+}
+
+.whatif-section-heading {
+  margin-bottom: 20px;
+}
+
+.whatif-cost-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.whatif-cost-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 550px;
+}
+
+.whatif-cost-table th,
+.whatif-cost-table td {
+  padding: 14px 12px;
+  border-bottom: 1px solid #263449;
+  text-align: right;
+  font-size: 0.86rem;
+  white-space: nowrap;
+}
+
+.whatif-cost-table th {
+  color: #22c55e;
+  font-weight: 750;
+  background: rgba(34, 197, 94, 0.05);
+}
+
+.whatif-cost-table th:first-child,
+.whatif-cost-table td:first-child {
+  text-align: left;
+}
+
+.whatif-cost-table td {
+  color: #cbd5e1;
+}
+
+.whatif-cost-table tr:last-child td {
+  border-bottom: none;
+}
+
+.whatif-cost-table .whatif-total-row td {
+  color: #f8fafc;
+  font-weight: 800;
+  border-top: 1px solid #22c55e;
+  background: rgba(34, 197, 94, 0.06);
+}
+
+.whatif-balloon-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.whatif-balloon-card {
+  background: #111c2e;
+  border: 1px solid #263449;
+  border-radius: 14px;
+  padding: 20px;
+}
+
+.whatif-balloon-card strong {
+  display: block;
+  color: #fbbf24;
+  font-size: 1.4rem;
+  margin-bottom: 7px;
+}
+
+.whatif-balloon-card small {
+  color: #94a3b8;
+}
+
+.whatif-share-button {
+  width: fit-content;
+  background: #22c55e;
+  border-color: #22c55e;
+  color: #07130b;
+  padding: 13px 19px;
+}
+
+.whatif-share-button:hover {
+  background: #16a34a;
+  border-color: #16a34a;
+  transform: translateY(-2px);
+}
+
+.whatif-disclaimer {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 17px;
+  background: #172438;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  color: #94a3b8;
+}
+
+.whatif-disclaimer svg {
+  flex-shrink: 0;
+  color: #22c55e;
+  margin-top: 2px;
+}
+
+.whatif-disclaimer p {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.7;
+}
+
+.whatif-disclaimer strong {
+  color: #e2e8f0;
+}
+
+.whatif-warning {
+  padding: 14px 17px;
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.08);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  border-radius: 10px;
+  font-size: 0.88rem;
+}
+
+@media (max-width: 1050px) {
+  .whatif-results-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .whatif-deal-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .whatif-header,
+  .whatif-comparison-heading {
+    align-items: flex-start;
+  }
+
+  .whatif-verdict {
+    flex-wrap: wrap;
+  }
+
+  .whatif-verdict-amount {
+    width: 100%;
+    text-align: left;
+    padding-left: 65px;
+  }
+}
+
+@media (max-width: 520px) {
+  .whatif-header,
+  .whatif-presets,
+  .whatif-input-card,
+  .whatif-comparison-heading,
+  .whatif-cost-section {
+    padding: 18px;
+  }
+
+  .whatif-header-icon {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+  }
+
+  .whatif-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .whatif-field.full-field {
+    grid-column: auto;
+  }
+
+  .whatif-results-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .whatif-comparison-heading {
+    flex-direction: column;
+  }
+
+  .whatif-reset {
+    width: 100%;
+  }
+
+  .whatif-preset-buttons {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .whatif-preset-buttons button {
+    justify-content: flex-start;
+  }
+
+  .whatif-balloon-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .whatif-verdict {
+    align-items: flex-start;
+  }
+
+  .whatif-verdict-amount {
+    padding-left: 0;
+  }
+}

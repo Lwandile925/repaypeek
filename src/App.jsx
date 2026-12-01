@@ -1,862 +1,762 @@
 
-import PeekScanner from "./PeekScanner.jsx";
-import DealBattle from "./DealBattle.jsx";
-import PropertyFinance from "./PropertyFinance.jsx";
-import AffordabilityChecker from "./AffordabilityChecker.jsx";
-import DealerTrickChecker from "./DealerTrickChecker.jsx";
-import LifeAfterInstalment from "./LifeAfterInstalment.jsx";
-import WhatIfSimulator from "./WhatIfSimulator.jsx";
-import FinancialXRay from "./FinancialXRay.jsx";
-import CashVsFinance from "./CashVsFinance.jsx";
-import Dashboard from "./Dashboard.jsx";
-import SavedCalculations from "./SavedCalculations.jsx";
-import { saveCalculation } from "./savedCalculations.js";
-
-import { useMemo, useState } from "react";
-
+import { useEffect, useMemo, useState } from "react";
 import {
-  LayoutDashboard,
-  CarFront,
-  House,
-  Scale,
+  CalendarDays,
+  Camera,
+  CheckCircle2,
+  ChevronLeft,
+  LockKeyhole,
+  LogOut,
+  Mail,
   ScanSearch,
-  Menu,
-  X,
-  Wallet,
-  TrendingUp,
   ShieldCheck,
-  ArrowUpRight,
-  Share2,
-  Info,
-  Calculator,
-  Fuel,
-  GitCompareArrows,
-  Activity,
-  ChevronUp,
-  ChevronDown,
-  ArrowLeftRight,
-  Bookmark,
-  Save,
+  UserRound,
 } from "lucide-react";
+import { supabase } from "./supabaseClient.js";
+import "./AuthGate.css";
 
-import {
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
-} from "recharts";
+const GENDER_OPTIONS = [
+  "Male",
+  "Female",
+  "Non-binary",
+  "Prefer not to say",
+];
 
-import { motion } from "framer-motion";
+const EMPTY_PROFILE = {
+  first_name: "",
+  surname: "",
+  date_of_birth: "",
+  gender: "",
+  avatar_path: null,
+};
 
-const money = (value) =>
-  new Intl.NumberFormat("en-ZA", {
-    style: "currency",
-    currency: "ZAR",
-    maximumFractionDigits: 0,
-  }).format(Number.isFinite(value) ? value : 0);
+function getGoogleAvatar(user) {
+  const metadata = user?.user_metadata || {};
+  return metadata.avatar_url || metadata.picture || "";
+}
 
-const numberValue = (value) => Math.max(0, Number(value) || 0);
+function getGoogleName(user) {
+  const metadata = user?.user_metadata || {};
+  const fullName = metadata.full_name || metadata.name || "";
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
 
-function calculateLoan(principal, annualRate, months, balloon) {
-  if (months <= 0) return 0;
+  return {
+    first_name: metadata.given_name || parts[0] || "",
+    surname:
+      metadata.family_name ||
+      (parts.length > 1 ? parts.slice(1).join(" ") : ""),
+  };
+}
 
-  const monthlyRate = annualRate / 100 / 12;
+function isVerifiedUser(user) {
+  if (!user) return false;
 
-  if (monthlyRate === 0) {
-    return Math.max(0, (principal - balloon) / months);
+  if (user.email_confirmed_at || user.confirmed_at) {
+    return true;
   }
 
-  const discount = balloon / Math.pow(1 + monthlyRate, months);
-  const denominator = 1 - Math.pow(1 + monthlyRate, -months);
+  // Supabase treats a successful Google OAuth identity as verified.
+  const provider = user.app_metadata?.provider;
+  return Boolean(provider && provider !== "email");
+}
 
-  return Math.max(
-    0,
-    ((principal - discount) * monthlyRate) / denominator
+function isProfileComplete(profile) {
+  return Boolean(
+    profile?.first_name?.trim() &&
+      profile?.surname?.trim() &&
+      profile?.date_of_birth &&
+      GENDER_OPTIONS.includes(profile?.gender)
   );
 }
 
-function App() {
-  const [activePage, setActivePage] = useState("Dashboard");
-  const [mobileOpen, setMobileOpen] = useState(false);
+export default function AuthGate({ children }) {
+  const [session, setSession] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [profileLoading, setProfileLoading] = useState(false);
 
-  const [vehiclePrice, setVehiclePrice] = useState(350000);
-  const [deposit, setDeposit] = useState(50000);
-  const [interestRate, setInterestRate] = useState(11.75);
-  const [term, setTerm] = useState(72);
-  const [balloonPercent, setBalloonPercent] = useState(20);
-  const [initiationFee, setInitiationFee] = useState(1207.50);
-  const [monthlyFee, setMonthlyFee] = useState(69);
+  const [mode, setMode] = useState("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
-  const [saving, setSaving] = useState(false);
-  const [saveMessage, setSaveMessage] = useState("");
-  const [saveError, setSaveError] = useState("");
+  const [profile, setProfile] = useState(null);
+  const [draft, setDraft] = useState(EMPTY_PROFILE);
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [selectedAvatar, setSelectedAvatar] = useState(null);
+  const [avatarPreview, setAvatarPreview] = useState("");
+  const [signedAvatarUrl, setSignedAvatarUrl] = useState("");
 
-  const scrollNavigation = (direction) => {
-    const nav = document.querySelector(".nav-list");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
 
-    if (!nav) return;
+  const user = session?.user || null;
+  const verified = isVerifiedUser(user);
+  const complete = isProfileComplete(profile);
 
-    nav.scrollBy({
-      top: direction * 180,
-      behavior: "smooth",
+  const googleAvatar = useMemo(() => getGoogleAvatar(user), [user]);
+
+  useEffect(() => {
+    let mounted = true;
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      if (mounted) {
+        setSession(newSession);
+        setError("");
+        setMessage("");
+      }
     });
-  };
 
-  const calculations = useMemo(() => {
-    const price = numberValue(vehiclePrice);
-    const downPayment = Math.min(numberValue(deposit), price);
-    const financed = Math.max(0, price - downPayment);
-    const balloon = financed * (numberValue(balloonPercent) / 100);
+    supabase.auth
+      .getSession()
+      .then(({ data, error: sessionError }) => {
+        if (!mounted) return;
 
-    const instalment = calculateLoan(
-      financed,
-      numberValue(interestRate),
-      Number(term),
-      balloon
-    );
+        if (sessionError) setError(sessionError.message);
+        setSession(data?.session ?? null);
+        setLoading(false);
+      })
+      .catch((sessionError) => {
+        if (!mounted) return;
+        setError(sessionError.message || "Could not load your session.");
+        setLoading(false);
+      });
 
-    const instalmentsTotal = instalment * Number(term);
-    const serviceFees = numberValue(monthlyFee) * Number(term);
-    const feesTotal = numberValue(initiationFee) + serviceFees;
-    const interest = Math.max(0, instalmentsTotal + balloon - financed);
-
-    const totalCost =
-      downPayment + instalmentsTotal + balloon + feesTotal;
-
-    return {
-      financed,
-      balloon,
-      instalment,
-      instalmentsTotal,
-      serviceFees,
-      feesTotal,
-      interest,
-      totalCost,
-      monthlyOutflow: instalment + numberValue(monthlyFee),
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
     };
-  }, [
-    vehiclePrice,
-    deposit,
-    interestRate,
-    term,
-    balloonPercent,
-    initiationFee,
-    monthlyFee,
-  ]);
+  }, []);
 
-  const chartData = [
-    { name: "Vehicle price", value: numberValue(vehiclePrice) },
-    { name: "Interest", value: calculations.interest },
-    { name: "Fees", value: calculations.feesTotal },
-  ].filter((item) => item.value > 0);
+  useEffect(() => {
+    let mounted = true;
 
-  const chartColors = ["#22c55e", "#38bdf8", "#f59e0b"];
+    async function loadProfile() {
+      if (!user || !verified) {
+        setProfile(null);
+        setSignedAvatarUrl("");
+        setProfileLoading(false);
+        return;
+      }
 
-  const navItems = [
-    { label: "Dashboard", icon: LayoutDashboard },
-    { label: "Car Finance", icon: CarFront },
-    { label: "Property", icon: House },
-    { label: "Affordability", icon: Wallet },
-    { label: "Cash vs Finance", icon: ArrowLeftRight },
-    { label: "Deal Battle", icon: Scale },
-    { label: "Peek Scanner", icon: ScanSearch },
-    { label: "Dealer Trick Checker", icon: ShieldCheck },
-    { label: "Life After the Instalment", icon: Fuel },
-    { label: "What If?", icon: GitCompareArrows },
-    { label: "Financial X-Ray", icon: Activity },
-    { label: "Saved Calculations", icon: Bookmark },
-  ];
+      setProfileLoading(true);
+      setError("");
 
-  const shareCalculation = () => {
-    const message = [
-      "🔎 REPAYPEEK — CAR FINANCE PEEK",
-      "",
-      `Vehicle price: ${money(vehiclePrice)}`,
-      `Deposit: ${money(deposit)}`,
-      `Amount financed: ${money(calculations.financed)}`,
-      `Interest rate: ${interestRate}%`,
-      `Term: ${term} months`,
-      `Balloon payment: ${money(calculations.balloon)}`,
-      "",
-      `Estimated instalment: ${money(calculations.instalment)}/month`,
-      `Monthly service fee: ${money(monthlyFee)}`,
-      `Estimated monthly outflow: ${money(calculations.monthlyOutflow)}`,
-      `Total interest: ${money(calculations.interest)}`,
-      `Total fees: ${money(calculations.feesTotal)}`,
-      `Total cost including deposit and balloon: ${money(calculations.totalCost)}`,
-      "",
-      "Peek before you pay. — RepayPeek",
-      "Estimate only. Confirm the final figures with your finance provider.",
-    ].join("\n");
+      try {
+        const { data, error: profileError } = await supabase
+          .from("profiles")
+          .select("*")
+          .eq("id", user.id)
+          .maybeSingle();
 
-    window.open(
-      `https://wa.me/?text=${encodeURIComponent(message)}`,
-      "_blank",
-      "noopener,noreferrer"
-    );
-  };
+        if (profileError) throw profileError;
+        if (!mounted) return;
 
-  const changePage = (page) => {
-    setActivePage(page);
-    setMobileOpen(false);
-    setSaveMessage("");
-    setSaveError("");
-  };
+        setProfile(data || null);
 
-  const handleSaveCalculation = async () => {
-    const title = window.prompt(
-      "Give this calculation a name:",
-      "My car finance calculation"
-    );
+        const googleName = getGoogleName(user);
 
-    if (title === null) return;
+        setDraft({
+          first_name: data?.first_name || googleName.first_name,
+          surname: data?.surname || googleName.surname,
+          date_of_birth: data?.date_of_birth || "",
+          gender: data?.gender || "",
+          avatar_path: data?.avatar_path || null,
+        });
 
-    if (!title.trim()) {
-      setSaveError("Please enter a name for your calculation.");
-      return;
+        setEditingProfile(!isProfileComplete(data));
+
+        if (data?.avatar_path) {
+          const { data: signedData, error: signedError } =
+            await supabase.storage
+              .from("avatars")
+              .createSignedUrl(data.avatar_path, 60 * 60);
+
+          if (!signedError && mounted) {
+            setSignedAvatarUrl(signedData?.signedUrl || "");
+          } else if (mounted) {
+            setSignedAvatarUrl("");
+          }
+        } else {
+          setSignedAvatarUrl("");
+        }
+      } catch (loadError) {
+        if (mounted) {
+          setError(
+            loadError.message ||
+              "We could not load your profile. Please refresh the page."
+          );
+        }
+      } finally {
+        if (mounted) setProfileLoading(false);
+      }
     }
 
-    setSaving(true);
-    setSaveMessage("");
-    setSaveError("");
+    loadProfile();
+
+    return () => {
+      mounted = false;
+    };
+  }, [user?.id, verified]);
+
+  useEffect(() => {
+    if (!selectedAvatar) {
+      setAvatarPreview("");
+      return undefined;
+    }
+
+    const previewUrl = URL.createObjectURL(selectedAvatar);
+    setAvatarPreview(previewUrl);
+
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [selectedAvatar]);
+
+  const handleAuthSubmit = async (event) => {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setMessage("");
 
     try {
-      await saveCalculation({
-        title: title.trim(),
-        tool: "Car Finance",
-        inputs: {
-          vehiclePrice: numberValue(vehiclePrice),
-          deposit: numberValue(deposit),
-          interestRate: numberValue(interestRate),
-          term: Number(term),
-          balloonPercent: numberValue(balloonPercent),
-          initiationFee: numberValue(initiationFee),
-          monthlyFee: numberValue(monthlyFee),
-        },
-        results: {
-          instalment: calculations.instalment,
-          financed: calculations.financed,
-          balloon: calculations.balloon,
-          interest: calculations.interest,
-          totalCost: calculations.totalCost,
-          monthlyOutflow: calculations.monthlyOutflow,
+      if (mode === "register") {
+        const { data, error: signUpError } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            emailRedirectTo: window.location.origin,
+          },
+        });
+
+        if (signUpError) throw signUpError;
+
+        if (data.session && isVerifiedUser(data.user)) {
+          setMessage("Your account has been created. Complete your profile to continue.");
+        } else {
+          setMessage(
+            "Your account has been created. Check your email and click the confirmation link before signing in."
+          );
+          setMode("login");
+        }
+      } else {
+        const { error: signInError } =
+          await supabase.auth.signInWithPassword({
+            email: email.trim(),
+            password,
+          });
+
+        if (signInError) throw signInError;
+      }
+    } catch (authError) {
+      setError(authError.message || "Something went wrong. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setBusy(true);
+    setError("");
+    setMessage("");
+
+    try {
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: window.location.origin,
+          queryParams: {
+            access_type: "offline",
+            prompt: "select_account",
+          },
         },
       });
 
-      setSaveMessage("Calculation saved successfully!");
-    } catch (error) {
-      setSaveError(error.message || "Could not save your calculation.");
+      if (oauthError) throw oauthError;
+    } catch (oauthError) {
+      setError(oauthError.message || "Google sign-in could not be started.");
+      setBusy(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    if (!user?.email) return;
+
+    setBusy(true);
+    setError("");
+    setMessage("");
+
+    try {
+      const { error: resendError } = await supabase.auth.resend({
+        type: "signup",
+        email: user.email,
+        options: {
+          emailRedirectTo: window.location.origin,
+        },
+      });
+
+      if (resendError) throw resendError;
+      setMessage("A new confirmation email has been sent. Check your inbox.");
+    } catch (resendError) {
+      setError(resendError.message || "Could not resend the confirmation email.");
     } finally {
-      setSaving(false);
+      setBusy(false);
     }
   };
 
-  const handleLoadSavedCalculation = (item) => {
-    const inputs = item.inputs || {};
+  const handleProfileSave = async (event) => {
+    event.preventDefault();
+    if (!user) return;
 
-    if (inputs.vehiclePrice === undefined) {
-      setSaveError("This saved calculation does not contain car finance inputs.");
-      return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+
+    try {
+      const firstName = draft.first_name.trim();
+      const surname = draft.surname.trim();
+
+      if (!firstName || !surname || !draft.date_of_birth || !draft.gender) {
+        throw new Error("Please complete every required profile field.");
+      }
+
+      if (!GENDER_OPTIONS.includes(draft.gender)) {
+        throw new Error("Please select one of the available gender options.");
+      }
+
+      let avatarPath = profile?.avatar_path || null;
+
+      if (selectedAvatar) {
+        const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+        if (!allowedTypes.includes(selectedAvatar.type)) {
+          throw new Error("Please upload a JPG, PNG or WEBP image.");
+        }
+
+        if (selectedAvatar.size > 5 * 1024 * 1024) {
+          throw new Error("Your profile picture must be 5 MB or smaller.");
+        }
+
+        const extension = selectedAvatar.name.split(".").pop()?.toLowerCase() || "jpg";
+        const safeExtension = ["jpg", "jpeg", "png", "webp"].includes(extension)
+          ? extension
+          : "jpg";
+
+        avatarPath = `${user.id}/${crypto.randomUUID()}.${safeExtension}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from("avatars")
+          .upload(avatarPath, selectedAvatar, {
+            contentType: selectedAvatar.type,
+            cacheControl: "3600",
+            upsert: false,
+          });
+
+        if (uploadError) throw uploadError;
+      }
+
+      const profileToSave = {
+        id: user.id,
+        first_name: firstName,
+        surname,
+        date_of_birth: draft.date_of_birth,
+        gender: draft.gender,
+        avatar_path: avatarPath,
+        updated_at: new Date().toISOString(),
+      };
+
+      const { data: savedProfile, error: saveError } = await supabase
+        .from("profiles")
+        .upsert(profileToSave, { onConflict: "id" })
+        .select()
+        .single();
+
+      if (saveError) throw saveError;
+
+      setProfile(savedProfile);
+      setDraft({
+        first_name: savedProfile.first_name,
+        surname: savedProfile.surname,
+        date_of_birth: savedProfile.date_of_birth,
+        gender: savedProfile.gender,
+        avatar_path: savedProfile.avatar_path,
+      });
+
+      setSelectedAvatar(null);
+
+      if (savedProfile.avatar_path) {
+        const { data: signedData } = await supabase.storage
+          .from("avatars")
+          .createSignedUrl(savedProfile.avatar_path, 60 * 60);
+
+        setSignedAvatarUrl(signedData?.signedUrl || "");
+      } else {
+        setSignedAvatarUrl("");
+      }
+
+      setEditingProfile(false);
+      setMessage("Your profile has been saved.");
+    } catch (saveError) {
+      setError(saveError.message || "Your profile could not be saved.");
+    } finally {
+      setBusy(false);
     }
-
-    setVehiclePrice(numberValue(inputs.vehiclePrice));
-    setDeposit(numberValue(inputs.deposit));
-    setInterestRate(numberValue(inputs.interestRate));
-    setTerm(Number(inputs.term) || 72);
-    setBalloonPercent(numberValue(inputs.balloonPercent));
-    setInitiationFee(numberValue(inputs.initiationFee));
-    setMonthlyFee(numberValue(inputs.monthlyFee));
-
-    setSaveMessage(`Loaded "${item.title}" successfully.`);
-    setSaveError("");
-    changePage("Car Finance");
   };
 
-  return (
-    <div className="app-shell">
-      {mobileOpen && (
-        <button
-          className="mobile-overlay"
-          onClick={() => setMobileOpen(false)}
-          aria-label="Close menu"
-        />
-      )}
+  const handleLogout = async () => {
+    setBusy(true);
+    setError("");
+    setMessage("");
 
-      <aside className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`}>
-        <div className="brand">
-          <div className="brand-mark">
-            <ScanSearch size={25} />
+    const { error: signOutError } = await supabase.auth.signOut();
+
+    if (signOutError) setError(signOutError.message);
+    setBusy(false);
+  };
+
+  const updateDraft = (field, value) => {
+    setDraft((current) => ({ ...current, [field]: value }));
+  };
+
+  if (loading) {
+    return (
+      <div className="auth-loading">
+        <ScanSearch size={30} />
+        <p>Loading RepayPeek...</p>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return (
+      <main className="auth-screen">
+        <section className="auth-card">
+          <div className="auth-brand">
+            <div className="auth-logo">
+              <ScanSearch size={27} />
+            </div>
+            <div>
+              <h1>Repay<span>Peek</span></h1>
+              <p>PEEK BEFORE YOU PAY</p>
+            </div>
           </div>
 
-          <div>
+          <div className="auth-heading">
+            <span className="auth-eyebrow">YOUR FINANCIAL WORKSPACE</span>
             <h2>
-              Repay<span>Peek</span>
+              {mode === "login" ? "Welcome back." : "Create your account."}
             </h2>
-            <p>PEEK BEFORE YOU PAY</p>
-          </div>
-
-          <button
-            className="mobile-close"
-            onClick={() => setMobileOpen(false)}
-            aria-label="Close navigation"
-          >
-            <X size={20} />
-          </button>
-        </div>
-
-        <div className="sidebar-label">WORKSPACE</div>
-
-        <nav className="nav-list">
-          {navItems.map(({ label, icon: Icon }) => (
-            <button
-              key={label}
-              className={`nav-item ${activePage === label ? "active" : ""}`}
-              onClick={() => changePage(label)}
-            >
-              <Icon size={19} />
-              <span>{label}</span>
-              {activePage === label && <span className="active-dot" />}
-            </button>
-          ))}
-        </nav>
-
-        <div className="nav-scroll-controls">
-          <button
-            type="button"
-            onClick={() => scrollNavigation(-1)}
-            aria-label="Scroll navigation up"
-            title="Scroll up"
-          >
-            <ChevronUp size={17} />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => scrollNavigation(1)}
-            aria-label="Scroll navigation down"
-            title="Scroll down"
-          >
-            <ChevronDown size={17} />
-          </button>
-        </div>
-
-        <div className="sidebar-bottom">
-          <div className="trust-card">
-            <ShieldCheck size={22} />
-            <h3>Know your numbers.</h3>
-            <p>Understand the full cost before you commit.</p>
-          </div>
-
-          <div className="sidebar-footer">
-            <span className="online-dot" />
-            Your money. Your decision.
-          </div>
-        </div>
-      </aside>
-
-      <main className="main-area">
-        <header className="topbar">
-          <button
-            className="mobile-menu"
-            onClick={() => setMobileOpen(true)}
-            aria-label="Open navigation"
-          >
-            <Menu size={22} />
-          </button>
-
-          <div className="breadcrumb">
-            Workspace <span>/</span> <strong>{activePage}</strong>
-          </div>
-
-          <div className="topbar-right">
-            <span className="secure-label">
-              <ShieldCheck size={15} /> Private workspace
-            </span>
-            <div className="user-avatar">RP</div>
-          </div>
-        </header>
-
-        {activePage === "Dashboard" ? (
-          <motion.div
-            className="page-content"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-          >
-            <Dashboard onNavigate={changePage} />
-          </motion.div>
-        ) : activePage === "Saved Calculations" ? (
-          <motion.div
-            className="page-content"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-          >
-            <SavedCalculations onLoad={handleLoadSavedCalculation} />
-          </motion.div>
-        ) : activePage === "Cash vs Finance" ? (
-          <motion.div
-            className="page-content"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-          >
-            <CashVsFinance />
-          </motion.div>
-        ) : activePage === "Financial X-Ray" ? (
-          <motion.div
-            className="page-content"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-          >
-            <FinancialXRay />
-          </motion.div>
-        ) : activePage === "What If?" ? (
-          <motion.div
-            className="page-content"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <WhatIfSimulator />
-          </motion.div>
-        ) : activePage === "Life After the Instalment" ? (
-          <motion.div
-            className="page-content"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <LifeAfterInstalment />
-          </motion.div>
-        ) : activePage === "Dealer Trick Checker" ? (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <DealerTrickChecker />
-          </motion.div>
-        ) : activePage === "Affordability" ? (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <AffordabilityChecker />
-          </motion.div>
-        ) : activePage === "Property" ? (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <PropertyFinance />
-          </motion.div>
-        ) : activePage === "Deal Battle" ? (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <DealBattle />
-          </motion.div>
-        ) : activePage === "Peek Scanner" ? (
-          <div className="page-content">
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-            >
-              <PeekScanner />
-            </motion.div>
-          </div>
-        ) : activePage === "Car Finance" ? (
-          <div className="page-content">
-            <motion.section
-              className="page-heading"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-            >
-              <div>
-                <div className="eyebrow">
-                  <span className="eyebrow-dot" />
-                  FINANCIAL INTELLIGENCE
-                </div>
-
-                <h1>
-                  Car Finance <span>Peek.</span>
-                </h1>
-
-                <p>
-                  See what your car will really cost — not just what the
-                  salesperson says you'll pay monthly.
-                </p>
-              </div>
-
-              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-                <button
-                  className="share-button"
-                  onClick={handleSaveCalculation}
-                  disabled={saving}
-                >
-                  <Save size={17} />
-                  {saving ? "Saving..." : "Save Calculation"}
-                </button>
-
-                <button className="share-button" onClick={shareCalculation}>
-                  <Share2 size={17} /> Share my Peek
-                </button>
-              </div>
-            </motion.section>
-
-            {(saveMessage || saveError) && (
-              <div
-                role="status"
-                style={{
-                  marginBottom: "16px",
-                  padding: "12px 15px",
-                  borderRadius: "9px",
-                  color: saveError ? "#fecaca" : "#bbf7d0",
-                  background: saveError
-                    ? "rgba(239,68,68,0.12)"
-                    : "rgba(34,197,94,0.12)",
-                  border: `1px solid ${
-                    saveError
-                      ? "rgba(239,68,68,0.3)"
-                      : "rgba(34,197,94,0.3)"
-                  }`,
-                  fontSize: "13px",
-                }}
-              >
-                {saveError || saveMessage}
-              </div>
-            )}
-
-            <section className="summary-grid">
-              <div className="summary-card highlight-card">
-                <div className="summary-top">
-                  <span>ESTIMATED MONTHLY INSTALMENT</span>
-                  <div className="summary-icon">
-                    <Wallet size={19} />
-                  </div>
-                </div>
-                <h2>{money(calculations.instalment)}</h2>
-                <p>Excludes monthly service fee</p>
-              </div>
-
-              <div className="summary-card">
-                <div className="summary-top">
-                  <span>AMOUNT FINANCED</span>
-                  <div className="summary-icon">
-                    <Calculator size={19} />
-                  </div>
-                </div>
-                <h2>{money(calculations.financed)}</h2>
-                <p>After your deposit</p>
-              </div>
-
-              <div className="summary-card">
-                <div className="summary-top">
-                  <span>TOTAL INTEREST</span>
-                  <div className="summary-icon">
-                    <TrendingUp size={19} />
-                  </div>
-                </div>
-                <h2>{money(calculations.interest)}</h2>
-                <p>Estimated interest over the term</p>
-              </div>
-            </section>
-
-            <section className="calculator-layout">
-              <div className="panel calculator-panel">
-                <div className="panel-heading">
-                  <div>
-                    <h2>Build your calculation</h2>
-                    <p>Change the numbers to see how your deal changes.</p>
-                  </div>
-                  <div className="panel-icon">
-                    <CarFront size={22} />
-                  </div>
-                </div>
-
-                <div className="form-grid">
-                  <div className="field">
-                    <label>VEHICLE PRICE (R)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={vehiclePrice}
-                      onChange={(e) =>
-                        setVehiclePrice(numberValue(e.target.value))
-                      }
-                    />
-                  </div>
-
-                  <div className="field">
-                    <label>DEPOSIT (R)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={deposit}
-                      onChange={(e) =>
-                        setDeposit(numberValue(e.target.value))
-                      }
-                    />
-                  </div>
-
-                  <div className="field">
-                    <label>INTEREST RATE (% PER YEAR)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      max="100"
-                      step="0.01"
-                      value={interestRate}
-                      onChange={(e) =>
-                        setInterestRate(numberValue(e.target.value))
-                      }
-                    />
-                  </div>
-
-                  <div className="field">
-                    <label>REPAYMENT PERIOD</label>
-                    <select
-                      value={term}
-                      onChange={(e) => setTerm(Number(e.target.value))}
-                    >
-                      <option value={12}>12 months</option>
-                      <option value={24}>24 months</option>
-                      <option value={36}>36 months</option>
-                      <option value={48}>48 months</option>
-                      <option value={60}>60 months</option>
-                      <option value={72}>72 months</option>
-                      <option value={84}>84 months</option>
-                    </select>
-                  </div>
-
-                  <div className="field full-field">
-                    <div className="range-heading">
-                      <label>BALLOON PAYMENT</label>
-                      <strong>{balloonPercent}%</strong>
-                    </div>
-
-                    <input
-                      className="range-input"
-                      type="range"
-                      min="0"
-                      max="40"
-                      step="1"
-                      value={balloonPercent}
-                      onChange={(e) =>
-                        setBalloonPercent(Number(e.target.value))
-                      }
-                    />
-
-                    <div className="range-labels">
-                      <span>No balloon</span>
-                      <span>40% residual</span>
-                    </div>
-
-                    <p className="field-hint">
-                      Estimated final payment: {money(calculations.balloon)}
-                    </p>
-                  </div>
-
-                  <div className="field">
-                    <label>INITIATION FEE (R)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={initiationFee}
-                      onChange={(e) =>
-                        setInitiationFee(numberValue(e.target.value))
-                      }
-                    />
-                  </div>
-
-                  <div className="field">
-                    <label>MONTHLY SERVICE FEE (R)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={monthlyFee}
-                      onChange={(e) =>
-                        setMonthlyFee(numberValue(e.target.value))
-                      }
-                    />
-                  </div>
-                </div>
-
-                {numberValue(deposit) > numberValue(vehiclePrice) && (
-                  <div className="warning-message">
-                    Your deposit is higher than the vehicle price. The
-                    financed amount has been set to zero.
-                  </div>
-                )}
-
-                <div className="calculation-note">
-                  <Info size={17} />
-                  <span>
-                    This estimate assumes a fixed annual interest rate and
-                    monthly repayments. Fees are shown separately and are not
-                    added to the loan balance.
-                  </span>
-                </div>
-              </div>
-
-              <div className="right-column">
-                <div className="panel result-panel">
-                  <div className="panel-heading">
-                    <div>
-                      <h2>Your financial X-ray</h2>
-                      <p>The full picture behind the instalment.</p>
-                    </div>
-                    <div className="panel-icon green-icon">
-                      <ScanSearch size={21} />
-                    </div>
-                  </div>
-
-                  <div className="total-cost">
-                    <span>ESTIMATED TOTAL COST</span>
-                    <h2>{money(calculations.totalCost)}</h2>
-                    <p>Deposit + instalments + balloon + fees</p>
-                  </div>
-
-                  <div className="cost-list">
-                    <div>
-                      <span>Deposit</span>
-                      <strong>{money(deposit)}</strong>
-                    </div>
-
-                    <div>
-                      <span>Monthly instalments total</span>
-                      <strong>{money(calculations.instalmentsTotal)}</strong>
-                    </div>
-
-                    <div>
-                      <span>Balloon payment at the end</span>
-                      <strong>{money(calculations.balloon)}</strong>
-                    </div>
-
-                    <div>
-                      <span>Initiation + service fees</span>
-                      <strong>{money(calculations.feesTotal)}</strong>
-                    </div>
-
-                    <div className="cost-total">
-                      <span>Estimated total interest</span>
-                      <strong>{money(calculations.interest)}</strong>
-                    </div>
-                  </div>
-
-                  <button
-                    className="share-full-button"
-                    onClick={shareCalculation}
-                  >
-                    <Share2 size={17} /> Share calculation on WhatsApp
-                  </button>
-                </div>
-
-                <div className="panel chart-panel">
-                  <div className="panel-heading">
-                    <div>
-                      <h2>Where your money goes</h2>
-                      <p>Vehicle price vs interest and fees.</p>
-                    </div>
-                  </div>
-
-                  <div className="chart-wrap">
-                    <ResponsiveContainer width="100%" height={190}>
-                      <PieChart>
-                        <Pie
-                          data={chartData}
-                          dataKey="value"
-                          nameKey="name"
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={54}
-                          outerRadius={78}
-                          paddingAngle={3}
-                          stroke="none"
-                        >
-                          {chartData.map((entry, index) => (
-                            <Cell
-                              key={entry.name}
-                              fill={chartColors[index % chartColors.length]}
-                            />
-                          ))}
-                        </Pie>
-
-                        <Tooltip formatter={(value) => money(value)} />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
-
-                  <div className="chart-legend">
-                    {chartData.map((item, index) => (
-                      <div key={item.name}>
-                        <span>
-                          <i style={{ background: chartColors[index] }} />
-                          {item.name}
-                        </span>
-                        <strong>{money(item.value)}</strong>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <section className="insight-banner">
-              <div className="insight-symbol">
-                <Info size={21} />
-              </div>
-
-              <div>
-                <h3>Don't forget the real cost of owning a car.</h3>
-                <p>
-                  Insurance, fuel, maintenance, tyres and licensing are not
-                  included in this finance estimate. Add them to your budget
-                  before deciding what you can afford.
-                </p>
-              </div>
-            </section>
-
-            <p className="disclaimer">
-              RepayPeek provides estimates for information purposes only.
-              Actual finance offers may differ due to lender fees, credit
-              profile, rate structure and other charges. This is not a credit
-              approval or financial advice.
+            <p>
+              {mode === "login"
+                ? "Sign in to access your RepayPeek workspace."
+                : "Create an account to start saving your calculations."}
             </p>
           </div>
-        ) : (
-          <div className="page-content coming-page">
-            <div className="eyebrow">
-              <span className="eyebrow-dot" /> REPAYPEEK WORKSPACE
+
+          <button
+            className="auth-google"
+            type="button"
+            onClick={handleGoogleSignIn}
+            disabled={busy}
+          >
+            <span className="google-mark">G</span>
+            Continue with Google
+          </button>
+
+          <div className="auth-divider"><span>OR</span></div>
+
+          <form className="auth-form" onSubmit={handleAuthSubmit}>
+            <label htmlFor="auth-email">EMAIL ADDRESS</label>
+            <div className="auth-input-wrap">
+              <Mail size={18} />
+              <input
+                id="auth-email"
+                type="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                autoComplete="email"
+                required
+              />
             </div>
 
-            <h1>{activePage}</h1>
+            <label htmlFor="auth-password">PASSWORD</label>
+            <div className="auth-input-wrap">
+              <LockKeyhole size={18} />
+              <input
+                id="auth-password"
+                type="password"
+                placeholder="At least 6 characters"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                minLength={6}
+                required
+              />
+            </div>
 
-            <div className="panel coming-panel">
-              <div className="coming-icon">
-                <ArrowUpRight size={28} />
-              </div>
+            {error && <div className="auth-error">{error}</div>}
+            {message && <div className="auth-message">{message}</div>}
 
-              <h2>This tool is coming next.</h2>
+            <button className="auth-submit" type="submit" disabled={busy}>
+              {busy
+                ? "Please wait..."
+                : mode === "login"
+                  ? "Sign in"
+                  : "Create account"}
+            </button>
+          </form>
 
-              <p>
-                We're building RepayPeek one feature at a time. Your Car
-                Finance calculator and Peek Scanner are ready to use.
-              </p>
+          <div className="auth-switch">
+            {mode === "login" ? "New to RepayPeek?" : "Already have an account?"}
+            <button
+              type="button"
+              onClick={() => {
+                setMode(mode === "login" ? "register" : "login");
+                setError("");
+                setMessage("");
+              }}
+            >
+              {mode === "login" ? "Create account" : "Sign in"}
+            </button>
+          </div>
 
-              <button
-                className="share-full-button"
-                onClick={() => changePage("Car Finance")}
-              >
-                Open Car Finance <ArrowUpRight size={17} />
-              </button>
+          <p className="auth-footnote">
+            <ShieldCheck size={13} />
+            Your calculations are private to your account.
+          </p>
+        </section>
+      </main>
+    );
+  }
+
+  if (!verified) {
+    return (
+      <main className="auth-screen">
+        <section className="auth-card auth-status-card">
+          <div className="auth-logo"><Mail size={27} /></div>
+          <span className="auth-eyebrow">EMAIL VERIFICATION</span>
+          <h2>Verify your email.</h2>
+          <p className="auth-status-copy">
+            Please confirm your email address before entering RepayPeek.
+          </p>
+          <div className="auth-email-display">{user?.email}</div>
+
+          {error && <div className="auth-error">{error}</div>}
+          {message && <div className="auth-message">{message}</div>}
+
+          <button
+            className="auth-submit"
+            type="button"
+            onClick={handleResendVerification}
+            disabled={busy}
+          >
+            {busy ? "Sending..." : "Resend confirmation email"}
+          </button>
+
+          <button className="auth-secondary" type="button" onClick={handleLogout}>
+            <LogOut size={16} /> Sign out
+          </button>
+        </section>
+      </main>
+    );
+  }
+
+  if (profileLoading) {
+    return (
+      <div className="auth-loading">
+        <ScanSearch size={30} />
+        <p>Loading your profile...</p>
+      </div>
+    );
+  }
+
+  if (!complete || editingProfile) {
+    const avatarSource = avatarPreview || signedAvatarUrl || googleAvatar;
+
+    return (
+      <main className="auth-screen auth-profile-screen">
+        <section className="auth-card auth-profile-card">
+          <div className="auth-brand">
+            <div className="auth-logo"><ScanSearch size={27} /></div>
+            <div>
+              <h1>Repay<span>Peek</span></h1>
+              <p>PEEK BEFORE YOU PAY</p>
             </div>
           </div>
-        )}
+
+          <div className="auth-heading">
+            <span className="auth-eyebrow">
+              {complete ? "ACCOUNT SETTINGS" : "ONE LAST STEP"}
+            </span>
+            <h2>{complete ? "Your profile." : "Complete your profile."}</h2>
+            <p>
+              {complete
+                ? "Update your details and profile picture."
+                : "Add a few details before entering your financial workspace."}
+            </p>
+          </div>
+
+          {complete && (
+            <button
+              className="auth-back-button"
+              type="button"
+              onClick={() => {
+                setEditingProfile(false);
+                setError("");
+                setMessage("");
+                setSelectedAvatar(null);
+              }}
+            >
+              <ChevronLeft size={16} /> Back to RepayPeek
+            </button>
+          )}
+
+          <form className="auth-form profile-form" onSubmit={handleProfileSave}>
+            <div className="avatar-picker">
+              <div className="avatar-preview">
+                {avatarSource ? (
+                  <img src={avatarSource} alt="Profile preview" />
+                ) : (
+                  <UserRound size={34} />
+                )}
+              </div>
+              <label className="avatar-upload-button">
+                <Camera size={15} />
+                {selectedAvatar ? "Change picture" : "Upload picture"}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(event) =>
+                    setSelectedAvatar(event.target.files?.[0] || null)
+                  }
+                />
+              </label>
+              <span className="avatar-hint">JPG, PNG or WEBP · Maximum 5 MB</span>
+            </div>
+
+            <label htmlFor="profile-first-name">FIRST NAME</label>
+            <div className="auth-input-wrap">
+              <UserRound size={18} />
+              <input
+                id="profile-first-name"
+                type="text"
+                placeholder="First name"
+                value={draft.first_name}
+                onChange={(event) => updateDraft("first_name", event.target.value)}
+                autoComplete="given-name"
+                maxLength={80}
+                required
+              />
+            </div>
+
+            <label htmlFor="profile-surname">SURNAME</label>
+            <div className="auth-input-wrap">
+              <UserRound size={18} />
+              <input
+                id="profile-surname"
+                type="text"
+                placeholder="Surname"
+                value={draft.surname}
+                onChange={(event) => updateDraft("surname", event.target.value)}
+                autoComplete="family-name"
+                maxLength={80}
+                required
+              />
+            </div>
+
+            <label htmlFor="profile-dob">DATE OF BIRTH</label>
+            <div className="auth-input-wrap">
+              <CalendarDays size={18} />
+              <input
+                id="profile-dob"
+                type="date"
+                value={draft.date_of_birth}
+                onChange={(event) => updateDraft("date_of_birth", event.target.value)}
+                autoComplete="bday"
+                required
+              />
+            </div>
+
+            <label htmlFor="profile-gender">GENDER</label>
+            <div className="auth-input-wrap">
+              <UserRound size={18} />
+              <select
+                id="profile-gender"
+                value={draft.gender}
+                onChange={(event) => updateDraft("gender", event.target.value)}
+                required
+              >
+                <option value="">Select an option</option>
+                {GENDER_OPTIONS.map((option) => (
+                  <option key={option} value={option}>{option}</option>
+                ))}
+              </select>
+            </div>
+
+            {error && <div className="auth-error">{error}</div>}
+            {message && <div className="auth-message">{message}</div>}
+
+            <button className="auth-submit" type="submit" disabled={busy}>
+              {busy ? "Saving profile..." : "Save profile and continue"}
+            </button>
+          </form>
+
+          <p className="auth-footnote">
+            <ShieldCheck size={13} />
+            Your profile details are only accessible to your account.
+          </p>
+        </section>
       </main>
+    );
+  }
+
+  const accountAvatar = signedAvatarUrl || googleAvatar;
+
+  return (
+    <div className="authenticated-app">
+      <div className="account-bar">
+        <div className="account-info">
+          <span className="account-status" />
+          {accountAvatar ? (
+            <img className="account-avatar" src={accountAvatar} alt="" />
+          ) : (
+            <span className="account-avatar account-avatar-fallback">
+              {profile.first_name?.charAt(0)?.toUpperCase() || "R"}
+            </span>
+          )}
+          <span className="account-user-label">
+            Signed in as <strong>{profile.first_name} {profile.surname}</strong>
+            <span className="account-email">{user.email}</span>
+          </span>
+        </div>
+
+        <div className="account-actions">
+          <button
+            className="account-edit-button"
+            type="button"
+            onClick={() => {
+              setEditingProfile(true);
+              setError("");
+              setMessage("");
+            }}
+          >
+            <UserRound size={15} /> Profile
+          </button>
+          <button
+            className="logout-button"
+            type="button"
+            onClick={handleLogout}
+            disabled={busy}
+          >
+            <LogOut size={16} /> Sign out
+          </button>
+        </div>
+      </div>
+
+      {error && <div className="account-error">{error}</div>}
+      {message && <div className="account-message">{message}</div>}
+
+      {children}
     </div>
   );
 }
-
-export default App;

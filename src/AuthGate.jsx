@@ -10,7 +10,6 @@ import {
   Camera,
   ShieldCheck,
   ChevronLeft,
-  LayoutDashboard,
 } from "lucide-react";
 
 import { supabase } from "./supabaseClient.js";
@@ -56,7 +55,6 @@ export default function AuthGate({ children }) {
   const verified = isVerifiedUser(user);
 
   // AUTHENTICATION SESSION
-
   useEffect(() => {
     let mounted = true;
 
@@ -89,8 +87,7 @@ export default function AuthGate({ children }) {
     };
   }, []);
 
-  // PROFILE LOADING
-
+  // LOAD PROFILE
   useEffect(() => {
     let active = true;
 
@@ -116,6 +113,7 @@ export default function AuthGate({ children }) {
         if (!active) return;
 
         setProfile(data);
+        setEditingProfile(!data);
 
         setFirstName(
           data?.first_name ||
@@ -143,17 +141,11 @@ export default function AuthGate({ children }) {
               .from("avatars")
               .createSignedUrl(data.avatar_path, 3600);
 
-          if (signedError) throw signedError;
-
-          if (active) {
+          if (active && !signedError) {
             setAvatarUrl(signedData?.signedUrl || "");
           }
         } else if (active) {
           setAvatarUrl(user.user_metadata?.avatar_url || "");
-        }
-
-        if (!data) {
-          setEditingProfile(true);
         }
       } catch (err) {
         if (active) {
@@ -172,7 +164,6 @@ export default function AuthGate({ children }) {
   }, [user?.id, verified]);
 
   // EMAIL AND PASSWORD AUTHENTICATION
-
   const handleSubmit = async (event) => {
     event.preventDefault();
 
@@ -213,7 +204,6 @@ export default function AuthGate({ children }) {
   };
 
   // GOOGLE AUTHENTICATION
-
   const handleGoogleLogin = async () => {
     setBusy(true);
     setError("");
@@ -239,7 +229,6 @@ export default function AuthGate({ children }) {
   };
 
   // RESEND VERIFICATION EMAIL
-
   const resendVerification = async () => {
     setBusy(true);
     setError("");
@@ -262,7 +251,6 @@ export default function AuthGate({ children }) {
   };
 
   // PROFILE PICTURE SELECTION
-
   const handleAvatarChange = (event) => {
     const file = event.target.files?.[0];
 
@@ -290,7 +278,6 @@ export default function AuthGate({ children }) {
   };
 
   // SAVE PROFILE
-
   const handleProfileSave = async (event) => {
     event.preventDefault();
 
@@ -353,23 +340,29 @@ export default function AuthGate({ children }) {
 
       if (error) throw error;
 
+      // IMPORTANT: Open the dashboard immediately after saving.
       setProfile(data);
       setAvatarFile(null);
-
-      if (data.avatar_path) {
-        const { data: signedData, error: signedError } =
-          await supabase.storage
-            .from("avatars")
-            .createSignedUrl(data.avatar_path, 3600);
-
-        if (signedError) throw signedError;
-
-        setAvatarUrl(signedData?.signedUrl || "");
-      }
-
-      // Keep the form visible so the user can click Go to Dashboard.
-      setEditingProfile(true);
+      setEditingProfile(false);
+      setError("");
       setMessage("Your profile has been saved successfully.");
+
+      // Refresh the avatar separately.
+      // An avatar-link problem must not prevent dashboard access.
+      if (data.avatar_path) {
+        try {
+          const { data: signedData, error: signedError } =
+            await supabase.storage
+              .from("avatars")
+              .createSignedUrl(data.avatar_path, 3600);
+
+          if (!signedError) {
+            setAvatarUrl(signedData?.signedUrl || "");
+          }
+        } catch {
+          // Dashboard access continues even if avatar loading fails.
+        }
+      }
     } catch (err) {
       setError(err.message || "Could not save your profile.");
     } finally {
@@ -377,68 +370,7 @@ export default function AuthGate({ children }) {
     }
   };
 
-  // GO TO DASHBOARD
-
-  const handleGoToDashboard = async () => {
-    setBusy(true);
-    setError("");
-    setMessage("");
-
-    try {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .maybeSingle();
-
-      if (error) throw error;
-
-      if (!data) {
-        throw new Error(
-          "Your profile could not be found. Please save your profile again."
-        );
-      }
-
-      if (
-        !data.first_name ||
-        !data.surname ||
-        !data.date_of_birth ||
-        !data.gender
-      ) {
-        throw new Error(
-          "Your profile is incomplete. Please complete all required details."
-        );
-      }
-
-      setProfile(data);
-      setFirstName(data.first_name);
-      setSurname(data.surname);
-      setDateOfBirth(data.date_of_birth);
-      setGender(data.gender);
-
-      if (data.avatar_path) {
-        const { data: signedData, error: signedError } =
-          await supabase.storage
-            .from("avatars")
-            .createSignedUrl(data.avatar_path, 3600);
-
-        if (signedError) throw signedError;
-
-        setAvatarUrl(signedData?.signedUrl || "");
-      }
-
-      setEditingProfile(false);
-      setMessage("");
-      setError("");
-    } catch (err) {
-      setError(err.message || "Could not open your dashboard.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   // SIGN OUT
-
   const handleLogout = async () => {
     setError("");
     setMessage("");
@@ -449,7 +381,6 @@ export default function AuthGate({ children }) {
   };
 
   // LOADING SCREEN
-
   if (loading) {
     return (
       <div className="auth-loading">
@@ -460,7 +391,6 @@ export default function AuthGate({ children }) {
   }
 
   // LOGIN AND REGISTRATION SCREEN
-
   if (!session) {
     return (
       <main className="auth-screen">
@@ -538,7 +468,6 @@ export default function AuthGate({ children }) {
 
             <div className="auth-input-wrap">
               <Mail size={18} />
-
               <input
                 id="auth-email"
                 type="email"
@@ -554,7 +483,6 @@ export default function AuthGate({ children }) {
 
             <div className="auth-input-wrap">
               <LockKeyhole size={18} />
-
               <input
                 id="auth-password"
                 type="password"
@@ -613,7 +541,6 @@ export default function AuthGate({ children }) {
   }
 
   // EMAIL VERIFICATION SCREEN
-
   if (!verified) {
     return (
       <main className="auth-screen">
@@ -633,7 +560,6 @@ export default function AuthGate({ children }) {
 
           <div className="auth-status-card">
             <ShieldCheck size={35} />
-
             <h2>Verify your email</h2>
 
             <p>
@@ -666,7 +592,6 @@ export default function AuthGate({ children }) {
   }
 
   // PROFILE LOADING SCREEN
-
   if (profileLoading) {
     return (
       <div className="auth-loading">
@@ -676,8 +601,7 @@ export default function AuthGate({ children }) {
     );
   }
 
-  // PROFILE COMPLETION AND EDITING
-
+  // MANDATORY PROFILE COMPLETION AND PROFILE EDITING
   if (!profile || editingProfile) {
     return (
       <main className="auth-screen">
@@ -738,7 +662,6 @@ export default function AuthGate({ children }) {
 
             <div className="auth-input-wrap">
               <UserRound size={18} />
-
               <input
                 id="profile-first-name"
                 type="text"
@@ -753,7 +676,6 @@ export default function AuthGate({ children }) {
 
             <div className="auth-input-wrap">
               <UserRound size={18} />
-
               <input
                 id="profile-surname"
                 type="text"
@@ -768,7 +690,6 @@ export default function AuthGate({ children }) {
 
             <div className="auth-input-wrap">
               <CalendarDays size={18} />
-
               <input
                 id="profile-dob"
                 type="date"
@@ -783,7 +704,6 @@ export default function AuthGate({ children }) {
 
             <div className="auth-input-wrap">
               <UserRound size={18} />
-
               <select
                 id="profile-gender"
                 value={gender}
@@ -808,7 +728,7 @@ export default function AuthGate({ children }) {
               type="submit"
               disabled={busy}
             >
-              {busy ? "Saving profile..." : "Save profile"}
+              {busy ? "Saving profile..." : "Save and continue"}
             </button>
 
             {profile && (
@@ -818,36 +738,11 @@ export default function AuthGate({ children }) {
                 onClick={() => {
                   setEditingProfile(false);
                   setError("");
-                  setMessage("");
                   setAvatarFile(null);
                 }}
               >
                 <ChevronLeft size={16} />
                 Back to RepayPeek
-              </button>
-            )}
-
-            {profile && (
-              <button
-                type="button"
-                className="account-edit-button"
-                onClick={handleGoToDashboard}
-                disabled={busy}
-                style={{
-                  width: "100%",
-                  marginTop: "12px",
-                  padding: "14px 18px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "9px",
-                  fontSize: "15px",
-                  fontWeight: "700",
-                  cursor: busy ? "wait" : "pointer",
-                }}
-              >
-                <LayoutDashboard size={18} />
-                {busy ? "Opening dashboard..." : "Go to Dashboard"}
               </button>
             )}
           </form>
@@ -861,7 +756,6 @@ export default function AuthGate({ children }) {
   }
 
   // AUTHENTICATED REPAYPEEK WORKSPACE
-
   return (
     <div className="authenticated-app">
       <div className="account-bar">
@@ -878,7 +772,6 @@ export default function AuthGate({ children }) {
             <strong>
               {profile.first_name} {profile.surname}
             </strong>
-
             <span>{user.email}</span>
           </div>
         </div>

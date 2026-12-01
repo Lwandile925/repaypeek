@@ -1,4 +1,8 @@
 
+/* =========================================
+   GLOBAL AUTHENTICATION SCREENS
+========================================= */
+
 .auth-screen,
 .auth-loading {
   min-height: 100vh;
@@ -23,16 +27,25 @@
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
 }
 
+.profile-card {
+  max-width: 490px;
+}
+
+/* =========================================
+   BRAND
+========================================= */
+
 .auth-brand {
   display: flex;
   align-items: center;
   gap: 13px;
-  margin-bottom: 42px;
+  margin-bottom: 35px;
 }
 
 .auth-logo {
   width: 48px;
   height: 48px;
+  flex: 0 0 48px;
   display: grid;
   place-items: center;
   color: #22c55e;
@@ -58,6 +71,10 @@
   letter-spacing: 2px;
 }
 
+/* =========================================
+   HEADINGS
+========================================= */
+
 .auth-eyebrow {
   color: #22c55e;
   font-size: 10px;
@@ -77,6 +94,10 @@
   font-size: 14px;
   line-height: 1.6;
 }
+
+/* =========================================
+   FORMS
+========================================= */
 
 .auth-form {
   display: flex;
@@ -103,13 +124,16 @@
   background: #0b1220;
   border: 1px solid #334155;
   border-radius: 9px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .auth-input-wrap:focus-within {
   border-color: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.09);
 }
 
-.auth-input-wrap input {
+.auth-input-wrap input,
+.auth-input-wrap select {
   width: 100%;
   min-width: 0;
   color: #f8fafc;
@@ -123,6 +147,19 @@
 .auth-input-wrap input::placeholder {
   color: #64748b;
 }
+
+.auth-input-wrap select {
+  cursor: pointer;
+}
+
+.auth-input-wrap select option {
+  color: #f8fafc;
+  background: #111a28;
+}
+
+/* =========================================
+   MAIN BUTTON
+========================================= */
 
 .auth-submit {
   min-height: 49px;
@@ -140,6 +177,7 @@
 .auth-submit:hover {
   background: #4ade80;
   transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(34, 197, 94, 0.17);
 }
 
 .auth-submit:disabled {
@@ -147,6 +185,61 @@
   cursor: wait;
   transform: none;
 }
+
+/* =========================================
+   GOOGLE BUTTON
+========================================= */
+
+.auth-google {
+  width: 100%;
+  min-height: 49px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 25px;
+  color: #f8fafc;
+  background: #172235;
+  border: 1px solid #334155;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.auth-google:hover {
+  background: #1e293b;
+  border-color: #22c55e;
+}
+
+.auth-google:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+  color: #64748b;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: #263448;
+}
+
+/* =========================================
+   MESSAGES
+========================================= */
 
 .auth-error,
 .auth-message {
@@ -168,6 +261,10 @@
   border: 1px solid rgba(34, 197, 94, 0.25);
 }
 
+/* =========================================
+   LOGIN / REGISTER SWITCH
+========================================= */
+
 .auth-switch {
   margin-top: 25px;
   color: #94a3b8;
@@ -186,12 +283,38 @@
   cursor: pointer;
 }
 
+button.auth-switch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  margin-top: 18px;
+  padding: 10px;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  background: #172235;
+}
+
+button.auth-switch:hover {
+  color: #4ade80;
+  border-color: #22c55e;
+}
+
+/* =========================================
+   FOOTNOTE
+========================================= */
+
 .auth-footnote {
   margin: 28px 0 0;
   color: #64748b;
   text-align: center;
   font-size: 11px;
 }
+
+/* =========================================
+   LOADING
+========================================= */
 
 .auth-loading {
   flex-direction: column;
@@ -203,13 +326,132 @@
   color: #94a3b8;
 }
 
+/* =========================================
+   PROFILE COMPLETION
+========================================= */
+
+.avatar-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+  margin: 5px 0 22px;
+  padding: 20px;
+  background: rgba(11, 18, 32, 0.65);
+  border: 1px solid #263448;
+  border-radius: 13px;
+}
+
+.account-avatar {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: #4ade80;
+  background: #172235;
+  border: 2px solid rgba(34, 197, 94, 0.5);
+  border-radius: 50%;
+}
+
+.account-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 50%;
+}
+
+.avatar-picker .account-avatar {
+  width: 112px;
+  height: 112px;
+  flex: 0 0 112px;
+  border-width: 3px;
+  box-shadow: 0 0 25px rgba(34, 197, 94, 0.12);
+}
+
+.avatar-upload-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  color: #4ade80 !important;
+  background: rgba(34, 197, 94, 0.1);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  border-radius: 8px;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.avatar-upload-button:hover {
+  color: #06120a !important;
+  background: #22c55e;
+  border-color: #22c55e;
+}
+
+.avatar-picker p {
+  margin: 0;
+  color: #64748b;
+  font-size: 10px;
+  text-align: center;
+}
+
+/* =========================================
+   VERIFICATION CARD
+========================================= */
+
+.auth-status-card {
+  margin-top: 25px;
+  padding: 24px;
+  color: #4ade80;
+  text-align: center;
+  background: rgba(34, 197, 94, 0.07);
+  border: 1px solid rgba(34, 197, 94, 0.2);
+  border-radius: 12px;
+}
+
+.auth-status-card h2 {
+  margin: 14px 0 9px;
+  color: #f8fafc;
+  font-size: 23px;
+}
+
+.auth-status-card p {
+  color: #94a3b8;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.auth-status-card strong {
+  color: #f8fafc;
+  overflow-wrap: anywhere;
+}
+
+/* =========================================
+   AUTHENTICATED ACCOUNT BAR
+========================================= */
+
+.authenticated-app {
+  min-height: 100vh;
+  background: #080d16;
+}
+
 .account-bar {
-  min-height: 48px;
+  min-height: 66px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 8px 22px;
+  padding: 9px 24px;
   color: #cbd5e1;
   background: #0b1220;
   border-bottom: 1px solid #263448;
@@ -219,38 +461,93 @@
 .account-info {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 11px;
+  min-width: 0;
+}
+
+.account-info > div:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   min-width: 0;
 }
 
 .account-info strong {
   color: #f8fafc;
+  font-size: 13px;
   overflow-wrap: anywhere;
 }
 
-.account-status {
-  width: 8px;
-  height: 8px;
-  flex: 0 0 auto;
-  background: #22c55e;
-  border-radius: 50%;
-  box-shadow: 0 0 9px rgba(34, 197, 94, 0.6);
+.account-info span {
+  color: #94a3b8;
+  font-size: 11px;
+  overflow-wrap: anywhere;
 }
+
+.account-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 0 0 auto;
+}
+
+/* =========================================
+   EDIT PROFILE BUTTON
+========================================= */
+
+.account-edit-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 16px;
+  color: #06120a;
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  border: 1px solid #22c55e;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 3px 12px rgba(34, 197, 94, 0.13);
+  transition: all 0.2s ease;
+}
+
+.account-edit-button:hover {
+  color: #06120a;
+  background: #4ade80;
+  border-color: #4ade80;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(34, 197, 94, 0.25);
+}
+
+.account-edit-button:active {
+  transform: translateY(0);
+}
+
+/* =========================================
+   SIGN OUT BUTTON
+========================================= */
 
 .logout-button {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 7px;
-  padding: 8px 12px;
+  min-height: 36px;
+  padding: 0 12px;
   color: #cbd5e1;
   background: #172235;
   border: 1px solid #334155;
   border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
+  transition: 0.2s ease;
 }
 
 .logout-button:hover {
   color: #4ade80;
+  background: #1e293b;
   border-color: #22c55e;
 }
 
@@ -261,7 +558,16 @@
   font-size: 13px;
 }
 
-@media (max-width: 520px) {
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 600px) {
+  .auth-screen,
+  .auth-loading {
+    padding: 16px;
+  }
+
   .auth-card {
     padding: 27px 22px;
   }
@@ -271,16 +577,47 @@
   }
 
   .account-bar {
-    align-items: flex-start;
+    align-items: center;
     padding: 10px 12px;
+    gap: 8px;
   }
 
   .account-info {
-    align-items: flex-start;
-    line-height: 1.5;
+    gap: 8px;
+  }
+
+  .account-info strong {
+    font-size: 11px;
+  }
+
+  .account-info span {
+    font-size: 10px;
+  }
+
+  .account-actions {
+    gap: 6px;
+  }
+
+  .account-edit-button {
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 11px;
   }
 
   .logout-button {
-    flex: 0 0 auto;
+    min-height: 34px;
+    padding: 0 9px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 380px) {
+  .account-bar {
+    flex-wrap: wrap;
+  }
+
+  .account-actions {
+    width: 100%;
+    justify-content: flex-end;
   }
 }

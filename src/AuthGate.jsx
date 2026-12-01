@@ -10,6 +10,7 @@ import {
   Camera,
   ShieldCheck,
   ChevronLeft,
+  LayoutDashboard,
 } from "lucide-react";
 
 import { supabase } from "./supabaseClient.js";
@@ -54,9 +55,7 @@ export default function AuthGate({ children }) {
   const user = session?.user;
   const verified = isVerifiedUser(user);
 
-  // --------------------------------------------------
   // AUTHENTICATION SESSION
-  // --------------------------------------------------
 
   useEffect(() => {
     let mounted = true;
@@ -90,9 +89,7 @@ export default function AuthGate({ children }) {
     };
   }, []);
 
-  // --------------------------------------------------
   // PROFILE LOADING
-  // --------------------------------------------------
 
   useEffect(() => {
     let active = true;
@@ -174,9 +171,7 @@ export default function AuthGate({ children }) {
     };
   }, [user?.id, verified]);
 
-  // --------------------------------------------------
   // EMAIL AND PASSWORD AUTHENTICATION
-  // --------------------------------------------------
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -217,9 +212,7 @@ export default function AuthGate({ children }) {
     }
   };
 
-  // --------------------------------------------------
   // GOOGLE AUTHENTICATION
-  // --------------------------------------------------
 
   const handleGoogleLogin = async () => {
     setBusy(true);
@@ -245,9 +238,7 @@ export default function AuthGate({ children }) {
     }
   };
 
-  // --------------------------------------------------
   // RESEND VERIFICATION EMAIL
-  // --------------------------------------------------
 
   const resendVerification = async () => {
     setBusy(true);
@@ -270,9 +261,7 @@ export default function AuthGate({ children }) {
     }
   };
 
-  // --------------------------------------------------
   // PROFILE PICTURE SELECTION
-  // --------------------------------------------------
 
   const handleAvatarChange = (event) => {
     const file = event.target.files?.[0];
@@ -300,9 +289,7 @@ export default function AuthGate({ children }) {
     setError("");
   };
 
-  // --------------------------------------------------
   // SAVE PROFILE
-  // --------------------------------------------------
 
   const handleProfileSave = async (event) => {
     event.preventDefault();
@@ -380,7 +367,8 @@ export default function AuthGate({ children }) {
         setAvatarUrl(signedData?.signedUrl || "");
       }
 
-      setEditingProfile(false);
+      // Keep the form visible so the user can click Go to Dashboard.
+      setEditingProfile(true);
       setMessage("Your profile has been saved successfully.");
     } catch (err) {
       setError(err.message || "Could not save your profile.");
@@ -389,9 +377,67 @@ export default function AuthGate({ children }) {
     }
   };
 
-  // --------------------------------------------------
+  // GO TO DASHBOARD
+
+  const handleGoToDashboard = async () => {
+    setBusy(true);
+    setError("");
+    setMessage("");
+
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (!data) {
+        throw new Error(
+          "Your profile could not be found. Please save your profile again."
+        );
+      }
+
+      if (
+        !data.first_name ||
+        !data.surname ||
+        !data.date_of_birth ||
+        !data.gender
+      ) {
+        throw new Error(
+          "Your profile is incomplete. Please complete all required details."
+        );
+      }
+
+      setProfile(data);
+      setFirstName(data.first_name);
+      setSurname(data.surname);
+      setDateOfBirth(data.date_of_birth);
+      setGender(data.gender);
+
+      if (data.avatar_path) {
+        const { data: signedData, error: signedError } =
+          await supabase.storage
+            .from("avatars")
+            .createSignedUrl(data.avatar_path, 3600);
+
+        if (signedError) throw signedError;
+
+        setAvatarUrl(signedData?.signedUrl || "");
+      }
+
+      setEditingProfile(false);
+      setMessage("");
+      setError("");
+    } catch (err) {
+      setError(err.message || "Could not open your dashboard.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   // SIGN OUT
-  // --------------------------------------------------
 
   const handleLogout = async () => {
     setError("");
@@ -402,9 +448,7 @@ export default function AuthGate({ children }) {
     if (error) setError(error.message);
   };
 
-  // --------------------------------------------------
   // LOADING SCREEN
-  // --------------------------------------------------
 
   if (loading) {
     return (
@@ -415,9 +459,7 @@ export default function AuthGate({ children }) {
     );
   }
 
-  // --------------------------------------------------
   // LOGIN AND REGISTRATION SCREEN
-  // --------------------------------------------------
 
   if (!session) {
     return (
@@ -570,9 +612,7 @@ export default function AuthGate({ children }) {
     );
   }
 
-  // --------------------------------------------------
   // EMAIL VERIFICATION SCREEN
-  // --------------------------------------------------
 
   if (!verified) {
     return (
@@ -625,9 +665,7 @@ export default function AuthGate({ children }) {
     );
   }
 
-  // --------------------------------------------------
   // PROFILE LOADING SCREEN
-  // --------------------------------------------------
 
   if (profileLoading) {
     return (
@@ -638,9 +676,7 @@ export default function AuthGate({ children }) {
     );
   }
 
-  // --------------------------------------------------
-  // MANDATORY PROFILE COMPLETION AND PROFILE EDITING
-  // --------------------------------------------------
+  // PROFILE COMPLETION AND EDITING
 
   if (!profile || editingProfile) {
     return (
@@ -772,7 +808,7 @@ export default function AuthGate({ children }) {
               type="submit"
               disabled={busy}
             >
-              {busy ? "Saving profile..." : "Save and continue"}
+              {busy ? "Saving profile..." : "Save profile"}
             </button>
 
             {profile && (
@@ -782,11 +818,36 @@ export default function AuthGate({ children }) {
                 onClick={() => {
                   setEditingProfile(false);
                   setError("");
+                  setMessage("");
                   setAvatarFile(null);
                 }}
               >
                 <ChevronLeft size={16} />
                 Back to RepayPeek
+              </button>
+            )}
+
+            {profile && (
+              <button
+                type="button"
+                className="account-edit-button"
+                onClick={handleGoToDashboard}
+                disabled={busy}
+                style={{
+                  width: "100%",
+                  marginTop: "12px",
+                  padding: "14px 18px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "9px",
+                  fontSize: "15px",
+                  fontWeight: "700",
+                  cursor: busy ? "wait" : "pointer",
+                }}
+              >
+                <LayoutDashboard size={18} />
+                {busy ? "Opening dashboard..." : "Go to Dashboard"}
               </button>
             )}
           </form>
@@ -799,9 +860,7 @@ export default function AuthGate({ children }) {
     );
   }
 
-  // --------------------------------------------------
   // AUTHENTICATED REPAYPEEK WORKSPACE
-  // --------------------------------------------------
 
   return (
     <div className="authenticated-app">
